@@ -6,11 +6,11 @@ A port of [Haaxor1689/turtle-autologin](https://github.com/Haaxor1689/turtle-aut
 
 ## Features (same as the original Turtle WoW patch)
 
-- Adds an Accounts select panel to the login screen
+- Adds an Accounts select panel to the left side of the login screen
 - Automatically adds accounts with saved login info to the list
 - Select accounts to log in (double-click to login directly)
-  automatically load into game with this character selected on future logins
-- Remove saved characters and accounts with controls at the bottom
+- 6 accounts per page with working previous/next page controls
+- Remove saved accounts with a control at the bottom of the panel
 - Duplicate passwords are compressed in the saved string; a warning is shown
   if you exceed the 128-character `accountName` limit in Config.wtf
 
@@ -30,7 +30,7 @@ client, which permits interface edits out of the box.
 
 1. Navigate to your WoW client folder
 2. Create the folder `Data/Interface/GlueXML/` if it does not exist
-3. Copy the files from `Interface/GlueXML/` of this repository into it:
+3. Copy the files from `GlueXML/` of this repository into it:
 
 ```
 Data/
@@ -43,7 +43,7 @@ Data/
 4. Delete `Data/Cache/WDB` (cached interface files) before the first launch so
    the client re-reads the loose GlueXML.
 
-Only these four files are needed — the rest of the stock GlueXML is untouched.
+Only these two files are needed — the rest of the stock GlueXML is untouched.
 
 ## How it works
 
@@ -57,20 +57,23 @@ string, so the Turtle serialization format is preserved:
 ```
 
 Each entry ends with a `;`. Duplicate passwords are stored as `~<index>`
-references. Omit the character index to disable character auto-login for that
-account. Because `accountName` is capped at 128 characters, the mod shows a
-warning on the login panel when the limit is exceeded.
-
-you press Enter World, the currently selected character index is saved for that
-account.
+references. The optional character-index field is kept in the stored format for
+compatibility, but no character auto-login is performed. Because `accountName`
+is capped at 128 characters, the mod shows a warning on the login panel when
+the limit is exceeded.
 
 > ⚠️ `WTF/Config.wtf` will **contain your passwords** — think before sharing
 > it, before uploading logs, or before posting it anywhere.
 
 ## Uninstalling
 
-Delete the four files above from `Data/Interface/GlueXML/` and restore your
+Delete the two files above from `Data/Interface/GlueXML/` and restore your
 backed-up originals (or re-extract them from `interface.mpq`/a source mirror).
+Also delete `Data/Cache/WDB` so the client re-reads the stock interface files.
+If you installed an older version of this mod that shipped loose
+`CharacterSelect.lua`/`CharacterSelect.xml`, delete those too: their
+auto-EnterWorld raced the login handshake and broke the in-game FrameXML load
+("Interface failed to load", missing trade-skill window).
 
 ## Differences from the 1.12 Turtle version
 

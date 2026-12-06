@@ -11,17 +11,21 @@ Autologin_LimitReached = false;
 
 function Autologin_Load()
 	Autologin_Table = {};
-	local val = GetSavedAccountName();
+	local val = GetSavedAccountName() or "";
 	for n, p, c in string.gmatch(val, "(%S+) (%S+) *(%d*);") do
 		if ( c == "" ) then
 			c = "-";
 		end
 		-- Decompress duplicate passwords
 		if ( string.find(p, "~%d") == 1 ) then
-			p = Autologin_Table[tonumber(string.sub(p, 2, 3))].password;
+			local ref = Autologin_Table[tonumber(string.sub(p, 2, 3))];
+			if ( ref ) then
+				p = ref.password;
+			end
 		end
 		tinsert(Autologin_Table, { name = n, password = p, character = c });
 	end
+	Autologin_LimitReached = string.len(val) > 128;
 end
 
 function Autologin_Save(name, password)
@@ -29,7 +33,7 @@ function Autologin_Save(name, password)
 	if ( name ~= nil and name ~= "" and password ~= nil and password ~= "" ) then
 		local exists = false;
 		for i = 1, #Autologin_Table do
-			if ( Autologin_Table[i].name == name ) then
+			if ( string.upper(Autologin_Table[i].name) == string.upper(name) ) then
 				exists = true;
 				Autologin_Table[i].password = password;
 			end
@@ -91,7 +95,7 @@ end
 function Autologin_OnNameUpdate(name)
 	Autologin_SelectedIdx = nil;
 	for i = 1, #Autologin_Table do
-		if ( Autologin_Table[i].name == name ) then
+		if ( string.upper(Autologin_Table[i].name) == string.upper(name) ) then
 			Autologin_SelectedIdx = i;
 		end
 	end
@@ -138,8 +142,6 @@ function Autologin_OnLogin()
 	local password = AccountLoginPasswordEdit:GetText();
 	Autologin_Save(name, password);
 	Autologin_OnNameUpdate(name);
-	-- Mark a fresh login so character select auto-enters only once
-	Autologin_JustLoggedIn = true;
 end
 
 function AutologinAccountButton_OnClick(self)
@@ -162,15 +164,6 @@ function Autologin_RemoveAccount()
 	if ( Autologin_CurrentPage > 0 and Autologin_CurrentPage * Autologin_PageSize > #Autologin_Table - 1 ) then
 		Autologin_CurrentPage = Autologin_CurrentPage - 1;
 	end
-	Autologin_UpdateUI();
-end
-
-function Autologin_ClearCharacter()
-	if ( not Autologin_SelectedIdx ) then
-		return;
-	end
-	Autologin_Table[Autologin_SelectedIdx].character = "-";
-	Autologin_Save();
 	Autologin_UpdateUI();
 end
 
@@ -261,6 +254,9 @@ function AccountLogin_OnShow(self)
 		Autologin_SelectAccount(1);
 		accountName = AccountLoginAccountEdit:GetText();
 		Autologin_OnNameUpdate(accountName);
+	elseif ( accountName and accountName ~= "" ) then
+		-- Plain (non-autologin) saved account name: prefill like stock
+		AccountLoginAccountEdit:SetText(accountName);
 	end
 	Autologin_UpdateUI();
 	
